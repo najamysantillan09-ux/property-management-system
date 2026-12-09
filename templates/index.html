@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1b2a41">
+    <title>Property Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1b2a41;
+            --teal: #0e7c86;
+            --teal-dark: #0a5f67;
+            --mist: #f1f4f7;
+            --sidebar-w: 248px;
+        }
+        body {
+            background-color: var(--mist);
+            font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+            font-size: 0.95rem;
+        }
+        .sidebar-panel {
+            background-color: var(--ink);
+            width: var(--sidebar-w);
+            min-height: 100vh;
+        }
+        .sidebar-panel .nav-link {
+            color: #c4d0e0;
+            border-radius: 8px;
+            padding: 0.65rem 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .sidebar-panel .nav-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+        .sidebar-panel .nav-link.active {
+            background-color: var(--teal);
+            color: #fff;
+            font-weight: 600;
+        }
+        #logoutBtn {
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            background-color: transparent;
+            font-weight: 600;
+        }
+        #logoutBtn:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+            border-color: #ffffff;
+            color: #ffffff;
+        }
+        .btn-teal {
+            background-color: var(--teal);
+            border-color: var(--teal);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-teal:hover {
+            background-color: var(--teal-dark);
+            border-color: var(--teal-dark);
+            color: #fff;
+        }
+        .auth-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: var(--mist);
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            border: 0;
+            border-radius: 14px;
+        }
+        .table th, .table td {
+            white-space: nowrap;
+        }
+        @media (min-width: 992px) {
+            .main-content {
+                margin-left: var(--sidebar-w);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login / Sign Up Gate -->
+<div class="auth-screen" id="authScreen">
+    <div class="card shadow-sm auth-card">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <span class="badge mb-2" style="background-color: var(--ink); color: #fff;">Property Management</span>
+                <h1 class="h4 fw-bold mb-1" id="authHeading">Log in to your account</h1>
+                <p class="text-muted small mb-0" id="authSubheading">Admin &amp; tenant portal access</p>
+            </div>
+
+            <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+                <li class="nav-item">
+                    <button type="button" class="nav-link active" id="tabLoginBtn">Log In</button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link" id="tabSignupBtn">Sign Up</button>
+                </li>
+            </ul>
+
+            <div id="authAlert"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Email or Phone Number</label>
+                    <input type="text" class="form-control" name="identifier" required placeholder="you@example.com or 09XXXXXXXXX">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Password</label>
+                    <input type="password" class="form-control" name="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-teal w-100 py-2">Log In</button>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signupForm" class="d-none">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Email</label>
+                    <input type="email" class="form-control" name="email" required placeholder="you@example.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Phone Number</label>
+                    <input type="tel" class="form-control" name="phone_number" placeholder="09XXXXXXXXX">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Password</label>
+                    <input type="password" class="form-control" name="password" required minlength="6" placeholder="At least 6 characters">
+                </div>
+                <button type="submit" class="btn btn-teal w-100 py-2">Create Tenant Account</button>
+            </form>
+
+            <div class="mt-3 pt-3 border-top text-center">
+                <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted" id="offlineViewBtn">
+                    View cached offline records
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main App Shell -->
+<div id="appShell" class="d-none">
+
+    <!-- Mobile Top Bar -->
+    <nav class="navbar navbar-dark d-lg-none px-3 sticky-top" style="background-color: var(--ink);">
+        <span class="navbar-brand fw-bold mb-0" style="color: #ffffff;">Property Management</span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside class="offcanvas-lg offcanvas-start sidebar-panel text-white p-3 position-fixed top-0 start-0 d-flex flex-column" tabindex="-1" id="sidebarOffcanvas">
+        <div class="offcanvas-header d-lg-none border-bottom border-secondary border-opacity-25 mb-2">
+            <h5 class="offcanvas-title fw-bold" style="color: #ffffff;">Property Management</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebarOffcanvas" aria-label="Close"></button>
+        </div>
+        <div class="px-2 pb-4 d-none d-lg-block">
+            <strong class="d-block fs-6" style="color: #ffffff;">Property Management</strong>
+            <small style="color: #dce6f2;" id="sessionUserLabel">Admin &amp; tenant portal</small>
+        </div>
+        <nav class="nav flex-column gap-1 mb-auto" id="tableNav"></nav>
+        <div class="pt-3 mt-3 border-top border-secondary border-opacity-25">
+            <button type="button" class="btn btn-sm w-100" id="logoutBtn">Log out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content p-3 p-md-4 p-lg-5">
+
+        <div id="alertContainer"></div>
+
+        <!-- Overview Stats -->
+        <section class="row g-3 mb-4" aria-label="Overview">
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium" id="statUsersLabel">Total users</div>
+                        <div class="fs-3 fw-bold mt-1" id="statUsers">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium">Available rooms</div>
+                        <div class="fs-3 fw-bold text-success mt-1" id="statRooms">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium">Active contracts</div>
+                        <div class="fs-3 fw-bold mt-1" id="statContracts">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-6 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium" id="statRevenueLabel">Revenue collected</div>
+                        <div class="fs-3 fw-bold text-warning mt-1" id="statRevenue">₱0.00</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium">Unpaid utility bills</div>
+                        <div class="fs-3 fw-bold text-danger mt-1" id="statUnpaid">0</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div>
+                <h1 class="h3 fw-bold mb-0" id="pageTitle">Users</h1>
+                <p class="text-muted small mb-0" id="recordCount">0 records</p>
+            </div>
+            <button type="button" class="btn btn-teal" id="openAddBtn">+ Add record</button>
+        </div>
+
+        <!-- Data Table -->
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light" id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Record Modal -->
+<div class="modal fade" id="recordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="recordForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="recordModalTitle">Add Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3" id="modalFields"></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-teal" id="saveRecordBtn">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const API_BASE = `${window.location.origin}/api`;
+    const RECORD_CACHE_PREFIX = "pms_records_";
+    const SESSION_CACHE_KEY = "pms_auth_user";
+    const TABLES = [
+        "users",
+        "role",
+        "rooms",
+        "lease_contract",
+        "payment",
+        "utility_bill",
+        "maintenance_request"
+    ];
+
+    let currentTable = "users";
+    let currentUserObj = null;
+    let currentMeta = {
+        pk: "user_id",
+        columns: [],
+        records: [],
+        permissions: { can_create: false, can_edit: false, can_delete: false }
+    };
+    let editingId = null;
+    let isOnline = navigator.onLine;
+    const modalInstance = new bootstrap.Modal(document.getElementById("recordModal"));
+    const offcanvasEl = document.getElementById("sidebarOffcanvas");
+
+    function escapeHtml(val) {
+        return String(val ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function isAdminUser() {
+        return String(currentUserObj?.role || "").trim().toLowerCase() === "admin";
+    }
+
+    function formatLabel(name) {
+        return name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function isPasswordColumn(colName) {
+        return String(colName || "").toLowerCase().includes("password");
+    }
+
+    function showAlert(message, type = "success") {
+        document.getElementById("alertContainer").innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${escapeHtml(message)}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+    }
+
+    function showAuthAlert(message, type = "danger") {
+        document.getElementById("authAlert").innerHTML = `
+            <div class="alert alert-${type} py-2 small" role="alert">${escapeHtml(message)}</div>
+        `;
+    }
+
+    function applyRoleLabels() {
+        const admin = isAdminUser();
+        document.getElementById("statUsersLabel").textContent = admin ? "Total users" : "Account";
+        document.getElementById("statRevenueLabel").textContent = admin ? "Revenue collected" : "My paid payments";
+        if (!admin && currentTable === "users") {
+            currentTable = "utility_bill";
+        }
+    }
+
+    function enterAppShell(userObj) {
+        currentUserObj = userObj || { email: "User", role: "Tenant" };
+        document.getElementById("authScreen").classList.add("d-none");
+        document.getElementById("appShell").classList.remove("d-none");
+        document.getElementById("sessionUserLabel").textContent =
+            `${currentUserObj.email} (${currentUserObj.role || "Tenant"})`;
+        applyRoleLabels();
+        renderSidebar();
+        loadStats();
+        loadTableData();
+    }
+
+    function showAuthScreen() {
+        document.getElementById("appShell").classList.add("d-none");
+        document.getElementById("authScreen").classList.remove("d-none");
+    }
+
+    document.getElementById("tabLoginBtn").addEventListener("click", () => {
+        document.getElementById("tabLoginBtn").classList.add("active");
+        document.getElementById("tabSignupBtn").classList.remove("active");
+        document.getElementById("loginForm").classList.remove("d-none");
+        document.getElementById("signupForm").classList.add("d-none");
+        document.getElementById("authHeading").textContent = "Log in to your account";
+        document.getElementById("authAlert").innerHTML = "";
+    });
+
+    document.getElementById("tabSignupBtn").addEventListener("click", () => {
+        document.getElementById("tabSignupBtn").classList.add("active");
+        document.getElementById("tabLoginBtn").classList.remove("active");
+        document.getElementById("signupForm").classList.remove("d-none");
+        document.getElementById("loginForm").classList.add("d-none");
+        document.getElementById("authHeading").textContent = "Create a tenant account";
+        document.getElementById("authAlert").innerHTML = "";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        try {
+            const res = await fetch(`${API_BASE}/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAuthAlert(data.message || "Login failed.");
+                return;
+            }
+            localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(data.user));
+            enterAppShell(data.user);
+        } catch (err) {
+            showAuthAlert("Cannot reach server. If you have cached records, click 'View cached offline records'.");
+        }
+    });
+
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        try {
+            const res = await fetch(`${API_BASE}/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAuthAlert(data.message || "Sign up failed.");
+                return;
+            }
+            localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(data.user));
+            enterAppShell(data.user);
+        } catch (err) {
+            showAuthAlert("Cannot reach server to create an account.");
+        }
+    });
+
+    document.getElementById("offlineViewBtn").addEventListener("click", () => {
+        const cachedUser = JSON.parse(localStorage.getItem(SESSION_CACHE_KEY) || "null");
+        enterAppShell(cachedUser || { email: "Offline Viewer", role: "Tenant" });
+        setCrudEnabled(false);
+        showAlert("Viewing cached records offline. Internet is required for login/CRUD.", "warning");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+        try {
+            await fetch(`${API_BASE}/logout`, { method: "POST", credentials: "same-origin" });
+        } catch (err) {}
+        localStorage.removeItem(SESSION_CACHE_KEY);
+        currentUserObj = null;
+        showAuthScreen();
+    });
+
+    function saveRecordsCache(tableName, data) {
+        try {
+            localStorage.setItem(RECORD_CACHE_PREFIX + tableName, JSON.stringify(data));
+        } catch (err) {}
+    }
+
+    function getRecordsCache(tableName) {
+        try {
+            const raw = localStorage.getItem(RECORD_CACHE_PREFIX + tableName);
+            return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function updateActionButtonsState() {
+        const perms = currentMeta.permissions || { can_create: false, can_edit: false, can_delete: false };
+        const addBtn = document.getElementById("openAddBtn");
+
+        if (currentTable === "payment" && !isAdminUser()) {
+            addBtn.textContent = "+ Add payment";
+        } else if (currentTable === "maintenance_request" && !isAdminUser()) {
+            addBtn.textContent = "+ Request maintenance";
+        } else {
+            addBtn.textContent = `+ Add ${formatLabel(currentTable).toLowerCase()}`;
+        }
+
+        addBtn.classList.toggle("d-none", !perms.can_create);
+        addBtn.disabled = !isOnline || !perms.can_create;
+        document.getElementById("saveRecordBtn").disabled = !isOnline || !perms.can_create;
+
+        document.querySelectorAll(".row-edit-btn").forEach(btn => {
+            btn.classList.toggle("d-none", !perms.can_edit);
+            btn.disabled = !isOnline || !perms.can_edit;
+        });
+        document.querySelectorAll(".row-delete-btn").forEach(btn => {
+            btn.classList.toggle("d-none", !perms.can_delete);
+            btn.disabled = !isOnline || !perms.can_delete;
+        });
+    }
+
+    function setCrudEnabled(enabled) {
+        isOnline = enabled;
+        updateActionButtonsState();
+    }
+
+    async function canDoCrud(actionText) {
+        if (!navigator.onLine) {
+            setCrudEnabled(false);
+            showAlert(`Internet connection is required to ${actionText}. Records remain visible offline.`, "warning");
+            return false;
+        }
+        try {
+            const check = await fetch(`${API_BASE}/stats`, { cache: "no-store", credentials: "same-origin" });
+            if (!check.ok) throw new Error();
+            setCrudEnabled(true);
+            return true;
+        } catch (err) {
+            setCrudEnabled(false);
+            showAlert(`Internet/server connection is required to ${actionText}. Records remain visible offline.`, "danger");
+            return false;
+        }
+    }
+
+    function renderBadge(val) {
+        const safe = escapeHtml(val);
+        const s = String(val || "").toLowerCase();
+        if (["paid", "active", "available", "completed"].includes(s)) {
+            return `<span class="badge rounded-pill text-bg-success">${safe}</span>`;
+        }
+        if (["unpaid", "terminated", "expired"].includes(s)) {
+            return `<span class="badge rounded-pill text-bg-danger">${safe}</span>`;
+        }
+        if (["pending", "in progress", "maintenance"].includes(s)) {
+            return `<span class="badge rounded-pill text-bg-warning">${safe}</span>`;
+        }
+        if (s === "occupied") {
+            return `<span class="badge rounded-pill text-bg-info">${safe}</span>`;
+        }
+        return `<span class="badge rounded-pill text-bg-secondary">${safe}</span>`;
+    }
+
+    function renderCellValue(col, val) {
+        if (isPasswordColumn(col)) {
+            return val ? `<span class="text-muted">••••••••</span>` : "–";
+        }
+        if (col.includes("status") && val) {
+            return renderBadge(val);
+        }
+        return val !== null && val !== undefined && val !== "" ? escapeHtml(val) : "–";
+    }
+
+    function renderSidebar() {
+        const nav = document.getElementById("tableNav");
+        nav.innerHTML = TABLES.map(tbl => `
+            <a class="nav-link ${tbl === currentTable ? "active" : ""}" data-table="${escapeHtml(tbl)}">
+                ${escapeHtml(formatLabel(tbl))}
+            </a>
+        `).join("");
+
+        nav.querySelectorAll(".nav-link").forEach(link => {
+            link.addEventListener("click", () => {
+                currentTable = link.dataset.table;
+                renderSidebar();
+                loadTableData();
+                const ocInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                if (ocInstance) ocInstance.hide();
+            });
+        });
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch(`${API_BASE}/stats`, { cache: "no-store", credentials: "same-origin" });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            document.getElementById("statUsers").textContent = data.total_users ?? 0;
+            document.getElementById("statRooms").textContent = data.available_rooms ?? 0;
+            document.getElementById("statContracts").textContent = data.active_contracts ?? 0;
+            document.getElementById("statRevenue").textContent =
+                "₱" + Number(data.total_revenue || 0).toLocaleString("en-US", { minimumFractionDigits: 2 });
+            document.getElementById("statUnpaid").textContent = data.unpaid_bills ?? 0;
+        } catch (err) {}
+    }
+
+    async function loadTableData() {
+        document.getElementById("pageTitle").textContent = formatLabel(currentTable);
+        const cachedRecords = getRecordsCache(currentTable);
+
+        try {
+            const res = await fetch(`${API_BASE}/${currentTable}`, { cache: "no-store", credentials: "same-origin" });
+            if (res.status === 401) {
+                showAuthScreen();
+                return;
+            }
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            currentMeta = data;
+            saveRecordsCache(currentTable, data);
+            renderTable();
+            setCrudEnabled(true);
+        } catch (err) {
+            setCrudEnabled(false);
+            if (cachedRecords) {
+                currentMeta = cachedRecords;
+                renderTable();
+            } else {
+                document.getElementById("tableBody").innerHTML = `
+                    <tr><td colspan="10" class="text-center text-muted py-4">No cached records for ${escapeHtml(currentTable)} while offline.</td></tr>
+                `;
+            }
+        }
+    }
+
+    function renderTable() {
+        const { pk, columns, records, permissions } = currentMeta;
+        const perms = permissions || { can_create: false, can_edit: false, can_delete: false };
+        const showActionsCol = perms.can_edit || perms.can_delete;
+
+        document.getElementById("recordCount").textContent =
+            `${records.length} ${records.length === 1 ? "record" : "records"}`;
+
+        document.getElementById("tableHead").innerHTML = `
+            <tr>
+                <th>${escapeHtml(formatLabel(pk))}</th>
+                ${columns.map(col => `<th>${escapeHtml(formatLabel(col))}</th>`).join("")}
+                ${showActionsCol ? `<th class="text-end">Actions</th>` : ""}
+            </tr>
+        `;
+
+        if (!records.length) {
+            document.getElementById("tableBody").innerHTML = `
+                <tr>
+                    <td colspan="${columns.length + (showActionsCol ? 2 : 1)}" class="text-center py-5 text-muted">
+                        <div class="fw-semibold text-dark fs-6 mb-1">No ${escapeHtml(formatLabel(currentTable).toLowerCase())} yet</div>
+                        <div class="small">${perms.can_create ? "Click the button above to add one." : "No records available to display."}</div>
+                    </td>
+                </tr>
+            `;
+            updateActionButtonsState();
+            return;
+        }
+
+        document.getElementById("tableBody").innerHTML = records.map(row => `
+            <tr>
+                <td class="text-muted fw-semibold">#${escapeHtml(row[pk])}</td>
+                ${columns.map(col => `<td>${renderCellValue(col, row[col])}</td>`).join("")}
+                ${showActionsCol ? `
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                            ${perms.can_edit ? `<button class="btn btn-outline-secondary btn-sm row-edit-btn" onclick="openEditModal(${Number(row[pk])})" ${!isOnline ? "disabled" : ""}>Edit</button>` : ""}
+                            ${perms.can_delete ? `<button class="btn btn-outline-danger btn-sm row-delete-btn" onclick="deleteRow(${Number(row[pk])})" ${!isOnline ? "disabled" : ""}>Delete</button>` : ""}
+                        </div>
+                    </td>
+                ` : ""}
+            </tr>
+        `).join("");
+
+        updateActionButtonsState();
+    }
+
+    function getVisibleFormColumns(isEdit) {
+        if (isAdminUser()) return currentMeta.columns;
+
+        if (!isEdit && currentTable === "payment") {
+            return currentMeta.columns.filter(c => c !== "status");
+        }
+        if (!isEdit && currentTable === "maintenance_request") {
+            return currentMeta.columns.filter(c => !["user_id", "tenant_id", "repair_cost", "status"].includes(c));
+        }
+        return [];
+    }
+
+    function buildFormFields(row = null) {
+        const container = document.getElementById("modalFields");
+        const fields = getVisibleFormColumns(Boolean(row));
+
+        container.innerHTML = fields.map(col => {
+            const isPw = isPasswordColumn(col);
+            const val = row && !isPw ? (row[col] ?? "") : "";
+            const inputType = col.includes("date") ? "date" : (isPw ? "password" : "text");
+            const placeholder = row && isPw ? "Leave blank to keep current password" : "";
+            return `
+                <div class="col-12 col-md-6">
+                    <label class="form-label fw-semibold small">${escapeHtml(formatLabel(col))}</label>
+                    <input type="${inputType}" name="${escapeHtml(col)}" class="form-control" value="${escapeHtml(val)}" placeholder="${escapeHtml(placeholder)}">
+                </div>
+            `;
+        }).join("");
+    }
+
+    document.getElementById("openAddBtn").addEventListener("click", async () => {
+        if (!(await canDoCrud("add records"))) return;
+        editingId = null;
+        document.getElementById("recordModalTitle").textContent = `Add ${formatLabel(currentTable)}`;
+        buildFormFields(null);
+        modalInstance.show();
+    });
+
+    window.openEditModal = async function(id) {
+        if (!(await canDoCrud("edit records"))) return;
+        const row = currentMeta.records.find(r => Number(r[currentMeta.pk]) === Number(id));
+        if (!row) return;
+        editingId = id;
+        document.getElementById("recordModalTitle").textContent = `Edit ${formatLabel(currentTable)} #${id}`;
+        buildFormFields(row);
+        modalInstance.show();
+    };
+
+    window.deleteRow = async function(id) {
+        if (!(await canDoCrud("delete records"))) return;
+        if (!confirm(`Delete record #${id}?`)) return;
+        const res = await fetch(`${API_BASE}/${currentTable}/${id}`, { method: "DELETE", credentials: "same-origin" });
+        const result = await res.json();
+        showAlert(result.message || "Deleted.", res.ok ? "success" : "danger");
+        loadTableData();
+        loadStats();
+    };
+
+    document.getElementById("recordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!(await canDoCrud("save records"))) return;
+
+        const formData = new FormData(e.target);
+        const payload = Object.fromEntries(formData.entries());
+
+        if (editingId && currentTable === "users") {
+            Object.keys(payload).forEach(k => {
+                if (isPasswordColumn(k) && !payload[k]) {
+                    delete payload[k];
+                }
+            });
+        }
+
+        const url = editingId
+            ? `${API_BASE}/${currentTable}/${editingId}`
+            : `${API_BASE}/${currentTable}`;
+        const method = editingId ? "PUT" : "POST";
+
+        const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        modalInstance.hide();
+        showAlert(result.message || "Saved.", res.ok ? "success" : "danger");
+        loadTableData();
+        loadStats();
+    });
+
+    window.addEventListener("offline", () => {
+        setCrudEnabled(false);
+        showAlert("Offline: records remain visible, but internet is required for CRUD actions.", "warning");
+    });
+
+    window.addEventListener("online", () => {
+        loadStats();
+        loadTableData();
+    });
+
+    (async function initAuth() {
+        try {
+            const res = await fetch(`${API_BASE}/me`, { cache: "no-store", credentials: "same-origin" });
+            if (res.ok) {
+                const data = await res.json();
+                localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(data.user));
+                enterAppShell(data.user);
+                return;
+            }
+        } catch (err) {
+            const cachedUser = JSON.parse(localStorage.getItem(SESSION_CACHE_KEY) || "null");
+            if (cachedUser) {
+                enterAppShell(cachedUser);
+                setCrudEnabled(false);
+                return;
+            }
+        }
+        showAuthScreen();
+    })();
+</script>
+</body>
+</html>
