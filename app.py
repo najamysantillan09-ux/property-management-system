@@ -1,5 +1,6 @@
 from functools import wraps
 import os
+from urllib.parse import urlparse
 from flask import Flask, jsonify, render_template, request, session
 from flask_cors import CORS
 import mysql.connector
@@ -18,13 +19,49 @@ CORS(app, supports_credentials=True)
 
 MAX_ADMINS = 2
 
-DB_CONFIG = {
-    "host": os.environ.get("MYSQL_HOST", "127.0.0.1"),
-    "port": int(os.environ.get("MYSQL_PORT", "3306")),
-    "user": os.environ.get("MYSQL_USER", "root"),
-    "password": os.environ.get("MYSQL_PASSWORD", "mLUeSQL@_19!"),
-    "database": os.environ.get("MYSQL_DATABASE", "property_management_db"),
-}
+
+def _build_db_config():
+    raw_url = os.environ.get("MYSQL_URL") or os.environ.get("DATABASE_URL")
+    if raw_url:
+        parsed = urlparse(raw_url)
+        if parsed.hostname:
+            return {
+                "host": parsed.hostname,
+                "port": int(parsed.port or os.environ.get("MYSQL_PORT") or os.environ.get("MYSQLPORT") or 3306),
+                "user": parsed.username or os.environ.get("MYSQL_USER") or os.environ.get("MYSQLUSER") or "root",
+                "password": parsed.password or os.environ.get("MYSQL_PASSWORD") or os.environ.get("MYSQLPASSWORD") or os.environ.get("MYSQL_ROOT_PASSWORD") or "",
+                "database": (parsed.path or "").lstrip("/") or os.environ.get("MYSQL_DATABASE") or os.environ.get("MYSQLDATABASE") or "property_management_db",
+            }
+
+    host = (
+        os.environ.get("MYSQL_HOST")
+        or os.environ.get("MYSQLHOST")
+        or os.environ.get("RAILWAY_PRIVATE_DOMAIN")
+        or "127.0.0.1"
+    )
+    port = int(os.environ.get("MYSQL_PORT") or os.environ.get("MYSQLPORT") or "3306")
+    user = os.environ.get("MYSQL_USER") or os.environ.get("MYSQLUSER") or "root"
+    password = (
+        os.environ.get("MYSQL_PASSWORD")
+        or os.environ.get("MYSQLPASSWORD")
+        or os.environ.get("MYSQL_ROOT_PASSWORD")
+        or "mLUeSQL@_19!"
+    )
+    database = (
+        os.environ.get("MYSQL_DATABASE")
+        or os.environ.get("MYSQLDATABASE")
+        or "property_management_db"
+    )
+    return {
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+        "database": database,
+    }
+
+
+DB_CONFIG = _build_db_config()
 
 TABLE_CONFIG = {
     "users": ("user_id", ["user_role", "phone_number", "email", "password"]),
