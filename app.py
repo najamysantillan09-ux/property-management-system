@@ -21,37 +21,69 @@ MAX_ADMINS = 2
 
 
 def _build_db_config():
-    raw_url = os.environ.get("MYSQL_URL") or os.environ.get("DATABASE_URL")
-    if raw_url:
+    explicit_host = (
+        os.environ.get("MYSQL_HOST")
+        or os.environ.get("MYSQLHOST")
+        or ""
+    ).strip()
+    explicit_db = (
+        os.environ.get("MYSQL_DATABASE")
+        or os.environ.get("MYSQLDATABASE")
+        or ""
+    ).strip()
+
+    raw_url = (os.environ.get("MYSQL_URL") or os.environ.get("DATABASE_URL") or "").strip()
+    if raw_url and not explicit_host:
         parsed = urlparse(raw_url)
         if parsed.hostname:
+            url_db = (parsed.path or "").lstrip("/")
             return {
                 "host": parsed.hostname,
-                "port": int(parsed.port or os.environ.get("MYSQL_PORT") or os.environ.get("MYSQLPORT") or 3306),
-                "user": parsed.username or os.environ.get("MYSQL_USER") or os.environ.get("MYSQLUSER") or "root",
-                "password": parsed.password or os.environ.get("MYSQL_PASSWORD") or os.environ.get("MYSQLPASSWORD") or os.environ.get("MYSQL_ROOT_PASSWORD") or "",
-                "database": (parsed.path or "").lstrip("/") or os.environ.get("MYSQL_DATABASE") or os.environ.get("MYSQLDATABASE") or "property_management_db",
+                "port": int(
+                    os.environ.get("MYSQL_PORT")
+                    or os.environ.get("MYSQLPORT")
+                    or parsed.port
+                    or 3306
+                ),
+                "user": (
+                    os.environ.get("MYSQL_USER")
+                    or os.environ.get("MYSQLUSER")
+                    or parsed.username
+                    or "root"
+                ),
+                "password": (
+                    os.environ.get("MYSQL_PASSWORD")
+                    or os.environ.get("MYSQLPASSWORD")
+                    or os.environ.get("MYSQL_ROOT_PASSWORD")
+                    or parsed.password
+                    or ""
+                ),
+                "database": explicit_db or url_db or "property_management_db",
             }
 
     host = (
-        os.environ.get("MYSQL_HOST")
-        or os.environ.get("MYSQLHOST")
-        or os.environ.get("RAILWAY_PRIVATE_DOMAIN")
+        explicit_host
+        or (os.environ.get("RAILWAY_PRIVATE_DOMAIN") or "").strip()
         or "127.0.0.1"
     )
-    port = int(os.environ.get("MYSQL_PORT") or os.environ.get("MYSQLPORT") or "3306")
-    user = os.environ.get("MYSQL_USER") or os.environ.get("MYSQLUSER") or "root"
+    port = int(
+        os.environ.get("MYSQL_PORT")
+        or os.environ.get("MYSQLPORT")
+        or "3306"
+    )
+    user = (
+        os.environ.get("MYSQL_USER")
+        or os.environ.get("MYSQLUSER")
+        or "root"
+    )
     password = (
         os.environ.get("MYSQL_PASSWORD")
         or os.environ.get("MYSQLPASSWORD")
         or os.environ.get("MYSQL_ROOT_PASSWORD")
-        or "mLUeSQL@_19!"
+        or ""
     )
-    database = (
-        os.environ.get("MYSQL_DATABASE")
-        or os.environ.get("MYSQLDATABASE")
-        or "property_management_db"
-    )
+    database = explicit_db or "property_management_db"
+
     return {
         "host": host,
         "port": port,
